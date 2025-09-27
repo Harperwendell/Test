@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2nd Grade Math Test</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load html2canvas library for screenshot functionality -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        /* Custom styles for aesthetic */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0fdf4; /* Light green background */
+        }
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .card-shadow:hover {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transform: translateY(-2px);
+        }
+        .question-header {
+            cursor: pointer;
+            user-select: none;
+        }
+        /* Style for math notation using KaTeX/LaTeX style delimiters */
+        .math-expr {
+            font-weight: bold;
+            font-size: 1.25rem; /* text-xl */
+        }
+        /* Custom style for the scorecard area being captured */
+        #scorecard-container {
+            background-color: #fff;
+            padding: 2rem;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8 min-h-screen">
+
+    <div id="app" class="max-w-xl mx-auto">
+        <!-- Main header for the test -->
+        <header class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-green-700">2nd Grade Math Challenge!</h1>
+            <p id="student-greeting" class="text-lg text-green-600 mt-2 font-medium"></p>
+        </header>
+
+        <!-- Dynamic Content Area -->
+        <div id="content">
+            <!-- Content will be rendered here by JavaScript -->
+        </div>
+    </div>
+
+    <script>
+        // --- Setup and Data ---
+
+        // Dummy API Key (not used for this local app)
+        const apiKey = "";
+
+        // Global state variables
+        let studentName = '';
+        let score = 0;
+        let answeredCount = 0;
+        let isTestCompleted = false;
+
+        // 2nd Grade Math Questions Data Structure
+        const questions = [
+            {
+                id: 1,
+                text: "What is $8 + 5$? (Addition)",
+                options: ["12", "13", "14"],
+                correctIndex: 1, // '13'
+                answer: null, // null, 0, 1, or 2
+                isCorrect: null, // null, true, or false
+                isRevealed: false // is the answer panel visible
+            },
+            {
+                id: 2,
+                text: "What is $17 - 9$? (Subtraction)",
+                options: ["7", "8", "9"],
+                correctIndex: 1, // '8'
+                answer: null,
+                isCorrect: null,
+                isRevealed: false
+            },
+            {
+                id: 3,
+                text: "Fill in the blank: $20, 30, 40, \dots, 60$ (Counting by 10s)",
+                options: ["45", "50", "55"],
+                correctIndex: 1, // '50'
+                answer: null,
+                isCorrect: null,
+                isRevealed: false
+            },
+            {
+                id: 4,
+                text: "How many corners does a square have? (Geometry)",
+                options: ["3", "4", "6"],
+                correctIndex: 1, // '4'
+                answer: null,
+                isCorrect: null,
+                isRevealed: false
+            },
+            {
+                id: 5,
+                text: "What number comes just after 99? (Place Value)",
+                options: ["98", "100", "101"],
+                correctIndex: 1, // '100'
+                answer: null,
+                isCorrect: null,
+                isRevealed: false
+            },
+            {
+                id: 6,
+                text: "If you have 3 dimes, how many cents is that? (Money)",
+                options: ["3 cents", "10 cents", "30 cents"],
+                correctIndex: 2, // '30 cents'
+                answer: null,
+                isCorrect: null,
+                isRevealed: false
+            },
+            {
+                id: 7,
+                text: "Which is bigger: $45$ or $54$? (Comparison)",
+                options: ["45", "They are the same", "54"],
+                correctIndex: 2, // '54'
+                answer: null,
+                isCorrect: null,
+                isRevealed: false
+            },
+            {
+                id: 8,
+                text: "What is $10 + 10 + 10 + 10 + 10$? (Repeated Addition)",
+                options: ["40", "50", "100"],
+                correctIndex: 1, // '50'
+                answer: null,
+                isCorrect: null,
+                isRevealed: false
+            },
+            {
+                id: 9,
+                text: "If it is 3:00 now, what time will it be in one hour? (Time)",
+                options: ["2:00", "4:00", "5:00"],
+                correctIndex: 1, // '4:00'
+                answer: null,
+                isCorrect: null,
+                isRevealed: false
+            },
+            {
+                id: 10,
+                text: "You have 14 stickers and give 6 away. How many are left? (Word Problem)",
+                options: ["7", "8", "9"],
+                correctIndex: 1, // '8'
+                answer: null,
+                isCorrect: null,
+                isRevealed: false
+            }
+        ];
+
+        // --- Core Functions ---
+
+        /**
+         * Renders the initial screen for name input.
+         */
+        function renderInitialScreen() {
+            const contentDiv = document.getElementById('content');
+            contentDiv.innerHTML = `
+                <div class="bg-white p-6 sm:p-8 rounded-xl card-shadow max-w-sm mx-auto">
+                    <h2 class="text-2xl font-semibold mb-4 text-center text-green-800">Welcome!</h2>
+                    <p class="mb-4 text-gray-600 text-center">Please enter your name to begin the test.</p>
+                    <input type="text" id="name-input" placeholder="Your Name" class="w-full p-3 border-2 border-green-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 mb-6 text-center text-lg">
+                    <button id="start-button" class="w-full bg-green-500 text-white font-bold py-3 rounded-xl hover:bg-green-600 transition duration-150 transform hover:scale-[1.01] disabled:bg-green-300">
+                        Start Test
+                    </button>
+                </div>
+            `;
+
+            document.getElementById('start-button').addEventListener('click', () => {
+                const name = document.getElementById('name-input').value.trim();
+                if (name) {
+                    studentName = name;
+                    document.getElementById('student-greeting').textContent = 'Good luck, ' + studentName + '!';
+                    renderTestScreen();
+                } else {
+                    // Simple in-app feedback instead of alert()
+                    document.getElementById('name-input').placeholder = "Name is required!";
+                    document.getElementById('name-input').classList.add('border-red-500');
+                    setTimeout(() => {
+                        document.getElementById('name-input').classList.remove('border-red-500');
+                        document.getElementById('name-input').placeholder = "Your Name";
+                    }, 1500);
+                }
+            });
+        }
+
+        /**
+         * Renders the main test screen with all question cards.
+         */
+        function renderTestScreen() {
+            const contentDiv = document.getElementById('content');
+
+            // Construct the HTML for the 10 question cards
+            const questionsHtml = questions.map((q, index) => {
+                const statusColor = q.isCorrect === true ? 'bg-green-100 border-green-500' :
+                                    q.isCorrect === false ? 'bg-red-100 border-red-500' :
+                                    'bg-white border-gray-300';
+                
+                const answeredIcon = q.isCorrect !== null ? 
+                    (q.isCorrect ? 
+                        '<svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>' :
+                        '<svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>') 
+                    : 
+                    '';
+
+                // Map options to radio buttons/labels
+                const optionsHtml = q.options.map((option, optIndex) => `
+                    <label class="block p-3 mt-2 rounded-lg border-2 transition duration-100 ${q.isCorrect !== null ? 'opacity-50 pointer-events-none' : 'hover:bg-green-50 cursor-pointer'}">
+                        <input type="radio" name="q-${q.id}" value="${optIndex}" data-q-id="${q.id}" class="h-4 w-4 text-green-600 focus:ring-green-500 mr-3" ${q.answer === optIndex ? 'checked' : ''} onchange="handleAnswerSelect(${q.id}, ${optIndex})">
+                        ${option}
+                    </label>
+                `).join('');
+
+                return `
+                    <div id="q-card-${q.id}" class="card-shadow rounded-xl mb-4 transition duration-300 ${statusColor}">
+                        <!-- Question Header (Clickable Area) -->
+                        <div class="question-header p-4 flex items-center justify-between" onclick="toggleOptions(${q.id})">
+                            <h3 class="text-xl font-bold text-gray-800">
+                                Question ${q.id}: 
+                                <span class="text-base font-normal text-gray-600 math-expr">${q.text}</span>
+                            </h3>
+                            <div class="flex items-center space-x-2">
+                                <span class="text-sm font-medium text-gray-700">${q.isCorrect !== null ? 'Answered' : 'Tap to Reveal Options'}</span>
+                                ${answeredIcon}
+                                <!-- Chevron Icon for Toggle -->
+                                <svg id="chevron-${q.id}" class="w-5 h-5 text-gray-500 transition-transform duration-300 ${q.isRevealed ? 'rotate-180' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            </div>
+                        </div>
+                        
+                        <!-- Options Panel (Hidden/Shown) -->
+                        <div id="q-options-${q.id}" class="p-4 pt-0 transition-all duration-300 overflow-hidden" style="max-height: ${q.isRevealed ? '500px' : '0'};">
+                            <div class="mt-2 pt-2 border-t border-gray-200">
+                                <p class="text-md font-semibold mb-2 text-gray-700">Choose the correct answer:</p>
+                                ${optionsHtml}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Render the final HTML structure for the test
+            contentDiv.innerHTML = `
+                <div class="text-center mb-6">
+                    <div id="score-display" class="text-2xl font-extrabold text-green-700 p-2 rounded-lg bg-white inline-block card-shadow">
+                        Score: ${score} / ${answeredCount}
+                    </div>
+                </div>
+                <div id="questions-list">
+                    ${questionsHtml}
+                </div>
+                <div class="text-center mt-8">
+                    <button id="finish-button" class="bg-blue-500 text-white font-bold py-3 px-6 rounded-xl hover:bg-blue-600 transition duration-150 transform hover:scale-105 disabled:bg-blue-300" ${answeredCount < questions.length ? 'disabled' : ''}>
+                        Finish Test & See Results
+                    </button>
+                </div>
+            `;
+
+            // Attach event listener for the finish button
+            document.getElementById('finish-button').addEventListener('click', renderResultScreen);
+        }
+        
+        /**
+         * Toggles the visibility of the answer options for a given question.
+         * @param {number} id - The ID of the question.
+         */
+        window.toggleOptions = function(id) {
+            const question = questions.find(q => q.id === id);
+            if (!question) return;
+
+            // Only allow toggling if the test is not completed
+            if (isTestCompleted) return;
+
+            question.isRevealed = !question.isRevealed;
+            const optionsDiv = document.getElementById(`q-options-${id}`);
+            const chevron = document.getElementById(`chevron-${id}`);
+
+            if (question.isRevealed) {
+                // Show options
+                optionsDiv.style.maxHeight = '500px'; // Set a large enough max-height
+                chevron.classList.add('rotate-180');
+            } else {
+                // Hide options
+                optionsDiv.style.maxHeight = '0';
+                chevron.classList.remove('rotate-180');
+            }
+        };
+
+
+        /**
+         * Handles the selection of an answer option.
+         * @param {number} questionId - The ID of the question being answered.
+         * @param {number} optionIndex - The index of the selected option (0, 1, or 2).
+         */
+        window.handleAnswerSelect = function(questionId, optionIndex) {
+            const q = questions.find(q => q.id === questionId);
+            if (!q || q.answer !== null) return; // Prevent re-answering
+
+            q.answer = optionIndex;
+
+            // Check if the answer is correct
+            const isCorrect = optionIndex === q.correctIndex;
+            q.isCorrect = isCorrect;
+
+            // Update score and answered count
+            if (isCorrect) {
+                score++;
+            }
+            
+            answeredCount = questions.filter(q => q.answer !== null).length;
+            
+            // Re-render the test screen to update the card status and score display
+            renderTestScreen();
+
+            // Briefly ensure the answered card stays open to show the selected answer
+            // The re-render will close it, so we need to reopen and prevent toggling until answered
+            const optionsDiv = document.getElementById(`q-options-${questionId}`);
+            if (optionsDiv) {
+                optionsDiv.style.maxHeight = '500px';
+                const chevron = document.getElementById(`chevron-${questionId}`);
+                if (chevron) chevron.classList.add('rotate-180');
+            }
+        }
+
+        /**
+         * Renders the final results screen.
+         */
+        function renderResultScreen() {
+            isTestCompleted = true;
+            const contentDiv = document.getElementById('content');
+            const finalScore = questions.filter(q => q.isCorrect).length;
+            const totalQuestions = questions.length;
+            const percentage = ((finalScore / totalQuestions) * 100).toFixed(0);
+
+            let message = '';
+            if (percentage >= 80) {
+                message = 'Outstanding job! You are a Math Master!';
+            } else if (percentage >= 60) {
+                message = 'Great work! Keep practicing those skills!';
+            } else {
+                message = 'Keep trying! Practice makes perfect in math!';
+            }
+
+            // Create the scorecard display area
+            contentDiv.innerHTML = `
+                <div id="scorecard-container" class="rounded-xl card-shadow max-w-lg mx-auto p-6 sm:p-8 border-4 border-green-500">
+                    <h2 class="text-3xl font-extrabold text-center text-green-700 mb-2">Test Results</h2>
+                    <p class="text-xl text-gray-700 text-center mb-6">Scorecard for the Teacher</p>
+
+                    <!-- Student Info Block -->
+                    <div class="bg-green-50 p-4 rounded-lg mb-6 border-l-4 border-green-500">
+                        <p class="text-lg font-semibold text-gray-800">Student Name: <span class="font-bold text-green-700">${studentName}</span></p>
+                        <p class="text-lg font-semibold text-gray-800">Date: <span class="font-bold text-green-700">${new Date().toLocaleDateString()}</span></p>
+                    </div>
+
+                    <!-- Final Score Display -->
+                    <div class="text-center mb-8">
+                        <p class="text-6xl font-black text-green-700">${finalScore}</p>
+                        <p class="text-2xl font-bold text-gray-800">out of ${totalQuestions}</p>
+                        <p class="text-xl font-medium text-green-600 mt-2">(${percentage}%)</p>
+                    </div>
+
+                    <!-- Message -->
+                    <p class="text-xl font-medium text-center text-green-800 mb-8">${message}</p>
+
+                    <!-- Review Section (Mini Summary) -->
+                    <h3 class="text-xl font-bold text-gray-700 border-b pb-2 mb-4">Question Summary</h3>
+                    <div class="space-y-2">
+                        ${questions.map(q => `
+                            <div class="flex justify-between items-center text-sm p-2 rounded ${q.isCorrect ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                                <span class="font-medium">Q${q.id}. ${q.text.split(' (')[0].replace('$', '')}</span>
+                                <span>${q.isCorrect ? '&#10003; Correct' : '&#10007; Incorrect'}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                </div>
+                
+                <!-- Screenshot Button -->
+                <div class="text-center mt-6">
+                    <button id="screenshot-button" class="bg-indigo-500 text-white font-bold py-3 px-6 rounded-xl hover:bg-indigo-600 transition duration-150 transform hover:scale-105">
+                        <svg class="w-6 h-6 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        Download Scorecard Screenshot
+                    </button>
+                </div>
+            `;
+
+            // Attach event listener for the screenshot button
+            document.getElementById('screenshot-button').addEventListener('click', downloadScorecardScreenshot);
+        }
+
+        /**
+         * Uses html2canvas to capture the scorecard container and download it as an image.
+         */
+        function downloadScorecardScreenshot() {
+            const element = document.getElementById('scorecard-container');
+            const button = document.getElementById('screenshot-button');
+            const originalButtonText = button.innerHTML;
+
+            // 1. Visually indicate loading
+            button.disabled = true;
+            button.textContent = 'Generating... Please wait...';
+
+            try {
+                // 2. Use the html2canvas library to capture the specific element
+                html2canvas(element, {
+                    scale: 2, // Use higher resolution for better quality
+                    allowTaint: true,
+                    useCORS: true
+                }).then(canvas => {
+                    // 3. Convert the canvas to a data URL
+                    const image = canvas.toDataURL("image/png");
+                    
+                    // 4. Create a temporary link element to trigger the download
+                    const link = document.createElement('a');
+                    link.href = image;
+                    // Ensure safe filename by cleaning the student's name
+                    link.download = `${studentName.replace(/[^a-zA-Z0-9]/g, '_')}_Math_Scorecard.png`; 
+                    
+                    document.body.appendChild(link);
+                    link.click(); // Trigger the download
+                    document.body.removeChild(link);
+
+                    // 5. Success feedback
+                    button.textContent = 'Screenshot Downloaded!';
+                    setTimeout(() => {
+                        button.innerHTML = originalButtonText;
+                        button.disabled = false;
+                    }, 3000);
+
+                }).catch(error => {
+                    // 6. Handle errors during canvas rendering
+                    console.error("Screenshot generation failed:", error);
+                    button.textContent = 'Error: Cannot Capture Image.';
+                    setTimeout(() => {
+                        button.innerHTML = originalButtonText;
+                        button.disabled = false;
+                    }, 3000);
+                });
+            } catch (e) {
+                // 7. Handle immediate errors (e.g., if html2canvas failed to load)
+                console.error("Critical error in download function:", e);
+                button.textContent = 'Critical Error. Check Console.';
+                setTimeout(() => {
+                    button.innerHTML = originalButtonText;
+                    button.disabled = false;
+                }, 3000);
+            }
+        }
+
+
+        // --- Initialization ---
+
+        // Start the application by rendering the initial screen when the window loads
+        window.onload = renderInitialScreen;
+
+    </script>
+</body>
+</html>
